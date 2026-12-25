@@ -1,0 +1,24 @@
+\begin{abstract}
+Published comparisons of GraphRAG and vector RAG reach conflicting
+verdicts, and each typically rests on a single corpus, embedder, and
+judge. We hold five RAG pipelines fixed and vary the embedder, the
+corpus (DO-178C requirements, MuSiQue, and 2WikiMultihopQA), the graph
+traversal, and the faithfulness judge, over 13{,}456 generation runs
+and more than 30{,}000 judgments. We find that the point at which
+citation quality is measured decides the comparison. GraphRAG's graph
+walk fills the context with mostly irrelevant chunks, at a precision of
+0.12 to 0.23, while its synthesizer cites selectively. Scored on the
+retrieved context, GraphRAG therefore ranks below the vanilla baseline
+in all six settings we test; scored on the answer's citations, it ranks
+first. The best pipeline at each hop depth is stable across embedders
+and seeds. Faithfulness declines with hop depth on all three corpora
+once the comparison is adequately powered, and the decline follows
+context expansion: the one pipeline that does not expand its context
+does not decline. LLM judges, in contrast, are unstable. On identical
+inputs re-judged eleven weeks later, self-agreement falls to
+$\kappa \le 0.14$, and two vendors reverse which of them is stricter
+between corpora. We recommend that RAG architecture comparisons report
+the citation measurement point and be repeated across these factors.
+
+\keywords{Retrieval-augmented generation \and GraphRAG \and Requirements traceability \and Multi-hop QA \and LLM-as-judge \and Evaluation methodology}
+\end{abstract}

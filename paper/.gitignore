@@ -1,0 +1,22 @@
+# LaTeX build artefacts
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.lof
+*.lot
+*.nav
+*.snm
+*.vrb
+
+# Intermediate PDFs; the deliverables are copied to the repo root
+/*.pdf
+
+# Editor
+*.swp
+.vscode/

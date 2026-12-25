@@ -1,0 +1,65 @@
+\section{Experimental Setup}
+\label{sec:experiments}
+
+\noindent\textbf{Runs.} On DO-178C, we run 5 pipelines $\times$ 296 queries
+$\times$ 3 seeds, giving 4{,}440 runs under each of two embedders
+(e5-small, which we call \emph{v2}, and text-embedding-3-small,
+\emph{v3}). We add 1{,}480 runs at one seed under bge-m3 (\emph{v4})
+and a 296-run personalized PageRank arm under the v3 embedder. On
+MuSiQue, we run vanilla, GraphRAG, and agentic+graph on 200 queries at
+one seed (600 runs, v3 embedder), since RQ2 needs only these three, and
+extend the GraphRAG arm to three seeds to match DO-178C's per-stratum
+sample. On the same queries we add 400 runs for two mitigations and a
+200-run GraphRAG control with distractor edges (Section~\ref{sec:c1}).
+On 2WikiMultihopQA, we run vanilla and GraphRAG on 200 queries at three
+seeds (1{,}200 runs, v3 embedder).
+
+\noindent\textbf{Faithfulness judging.} On DO-178C, GPT-5.4 and GPT-4.1 judge
+two disjoint stratified batches of 300 rows each (60 per pipeline;
+seeds 42 and 43), the second eleven weeks after the first. Each batch is
+fixed to the same 300 (query, pipeline, repeat) tuples across
+embedders, so embedder differences are computed on identical items, and
+batches judged on different dates are never pooled. In a later pass, GPT-4.1
+and Gemini 3.7-flash judge every row of the DO-178C matrices and of the
+Wikipedia corpora. Gemini judged four days after GPT-4.1 on DO-178C and
+one day after it on the Wikipedia corpora, in both cases on the same
+stored answer and context strings, so the pairing is exact at the row
+level. Two same-input
+controls re-judge 300 v2 tuples with GPT-5.4, once on the same day
+(test--retest) and once eleven weeks later. A generator-swap control
+re-synthesizes 332 v3 rows with GPT-4.1 on frozen retrievals and judges
+them with both judges.
+
+\noindent\textbf{Statistical protocol.} We compute 95\% BCa bootstrap
+intervals~\cite{du2025bootstrap} with 1{,}000 resamples paired at the
+query level, Wilcoxon signed-rank tests with Holm correction over the
+30 contrasts of pipeline pair and stratum~\cite{bergkirkpatrick2012,koehn2004},
+and Cliff's $\delta$, which we treat as negligible below 0.147. We call
+two pipelines significantly different only when the BCa interval
+excludes zero, the Holm-adjusted $p$ is below 0.05, and
+$|\delta| \ge 0.147$. Tests pool the three seeds; we report the spread across seeds
+separately (Section~\ref{sec:c1}).
+
+\noindent\textbf{Reproducibility.} The original graph store was populated
+before this study and contains edges beyond those annotated in the
+released corpus. Loading the release with our ETL recovers 91.0\% of
+the edges and 82.8\% of the chains behind our queries. Every gold set is
+nevertheless exact, since the query manifest is released with its full
+chains. The v2 and v3 graph arms walked the original store, while
+the bge-m3 matrix and the PageRank arm walked a file-backed store built
+from the released annotations, which is also what a reproduction uses.
+To check that the change of graph does not drive our comparisons, we
+rebuilt every v3 GraphRAG context on the file-backed store without
+generation. The vector seeds are identical for 295 of the 296 queries,
+the two contexts have a Jaccard overlap of 0.89, and context precision
+(0.131 against 0.129) and retrieval recall (0.720 against 0.724) differ
+by at most 0.01 in every stratum. We did not regenerate answers on the
+new store, so the citation side of this check is untested.
+We use the Azure snapshots \texttt{gpt-5.4-}\allowbreak\texttt{2026-03-05}
+(generator and judge) and \texttt{gpt-4.1-2025-04-14} (judge) in
+reasoning mode, with a completion cap of 8{,}192 tokens. The MuSiQue
+subgraph (3{,}996 paragraph chunks and 399 \textit{REFERENCES} edges) is
+built deterministically from the \texttt{dgslibisey} mirror (validation
+split, seed 20260511), and the 2WikiMultihopQA subgraph (2{,}000 chunks
+and 332 edges) from the \texttt{voidful} mirror (seed 20260816) by the
+same procedure.

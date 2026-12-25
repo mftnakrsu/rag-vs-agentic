@@ -1,0 +1,19 @@
+\begin{table*}[t]
+  \centering
+  \caption{Citation $F_1$ by hop stratum in four settings. v2 and v3: DO-178C with the e5-small and text-embedding-3-small embedders (4{,}440 runs each). MuSiQue: 200 queries with the v3 embedder (600 runs; vanilla, agentic+graph, and GraphRAG only). 2Wiki: 200 2WikiMultihopQA queries at three seeds (1{,}200 runs; vanilla and GraphRAG only). Bold marks the best pipeline per setting and stratum.}
+  \label{tab:dominance}
+  \footnotesize\setlength{\tabcolsep}{3pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{l ccc | ccc | ccc | ccc}
+    \toprule
+     & \multicolumn{3}{c|}{v2 main (local)} & \multicolumn{3}{c|}{v3 main (Azure)} & \multicolumn{3}{c|}{MuSiQue (Azure)} & \multicolumn{3}{c}{2Wiki (Azure)} \\
+    System & 1h & 2h & 3+h & 1h & 2h & 3+h & 1h & 2h & 3+h & 1h & 2h & 3+h \\
+    \midrule
+    vanilla & \textbf{.757} & .712 & .089 & \textbf{.756} & .689 & .195 & .742 & .415 & .277 & \textbf{.990} & .778 & .678 \\
+    agentic & .541 & .414 & .175 & .533 & .430 & .203 & --- & --- & --- & --- & --- & --- \\
+    agentic-graph & .566 & .415 & \textbf{.219} & .547 & .421 & .251 & .457 & .296 & .249 & --- & --- & --- \\
+    graphrag & .751 & \textbf{.720} & .172 & .745 & \textbf{.707} & .253 & \textbf{.841} & \textbf{.632} & \textbf{.463} & .969 & \textbf{.946} & \textbf{.938} \\
+    adaptive & .630 & .499 & .181 & .651 & .492 & \textbf{.254} & --- & --- & --- & --- & --- & --- \\
+    \bottomrule
+  \end{tabular}}
+\end{table*}

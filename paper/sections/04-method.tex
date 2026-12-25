@@ -1,0 +1,99 @@
+\section{Method}
+\label{sec:method}
+
+\begin{figure}[t!]
+  \centering
+  \resizebox{0.36\textwidth}{!}{\input{figures/architecture-tikz}}%
+  \caption{The five pipelines and their shared components. Vanilla and
+    GraphRAG make a single synthesis call. Agentic and Agentic+Graph run
+    a router, retriever, tool, and critic loop for at most three
+    iterations before synthesis. The adaptive pipeline (rule-based V1 or
+    learned V2) selects one of the four base pipelines per query.}
+  \label{fig:architecture}
+\end{figure}
+
+\subsection{Pipelines}
+\label{sec:pipelines}
+All pipelines share the embedder, a ChromaDB vector store, a file-backed
+typed-edge graph, the GPT-5.4 generator, and a grounded synthesis
+prompt, so they differ only in how they retrieve
+(Fig.~\ref{fig:architecture}).
+\textbf{(i)~Vanilla} retrieves the top 10 chunks by dense similarity,
+passes the top 5 to the synthesizer, and makes one synthesis call.
+\textbf{(ii)~Agentic} is a LangGraph~\cite{langgraph_software} loop of
+router, retriever, and critic with a single \texttt{search\_documents}
+tool and at most three iterations.
+\textbf{(iii)~GraphRAG} takes 8 vector seeds, walks up to two hops in
+the typed graph (at most 30 nodes), and passes at most 15 chunks to one
+synthesis call. It is a local-walk retriever in the GraphRAG family
+rather than the community-summarisation system of Edge
+et al.~\cite{graphrag2024}; we use ``GraphRAG'' as the family name.
+\textbf{(iv)~Agentic+Graph} adds a typed \texttt{graph\_lookup} tool to
+(ii). \textbf{(v)~Adaptive} chooses among (i) to (iv) for each query. We
+evaluate a rule-based router (V1) and a learned router (V2), an
+out-of-fold logistic regression over 11 text features and 3
+principal components of the query embedding that sends each predicted
+hop class to its empirically best pipeline.
+
+\subsection{Experimental Factors}
+\label{sec:axes}
+\textbf{Embedder.} We use three models from three vendors at three
+dimensionalities: e5-small (384 dimensions), OpenAI
+text-embedding-3-small (1536), and BAAI bge-m3 (1024). The vector index is rebuilt per embedder; the graph is shared.
+\textbf{Traversal.} Besides the bounded undirected walk (at most two
+hops, at most 30 nodes), we run personalized PageRank from the same
+vector seeds. It is unbounded in radius and ranks nodes by random-walk
+mass, and all other settings are held fixed.
+\textbf{Corpus.} The main corpus is a synthetic DO-178C-style
+collection of 1{,}132 aerospace requirements in 30 modules (17 to 76
+requirements per module; median length 59 tokens, 90th percentile 103).
+GPT-5.4 generated it from a hand-authored module taxonomy, and we
+release it with its link annotations. Retrieval traverses five
+traceability edge types (\textit{derives\_from}, \textit{satisfies},
+\textit{references}, \textit{verifies}, and \textit{refines}); we exclude
+system-engineering edges such as allocation, which do not help
+retrieval. Two Wikipedia corpora test transfer: 200 MuSiQue~\cite{musique2022}
+questions (67, 67, and 66 of two, three, and four hops, mapped to our
+three strata, with \textit{REFERENCES} edges between consecutive
+supporting paragraphs) and 200 2WikiMultihopQA~\cite{twowiki2020}
+questions, stratified by reasoning type: \textit{comparison} questions are one-hop,
+\textit{compositional} and \textit{inference} questions are two-hop, and
+\textit{bridge\_comparison} questions are three-or-more-hop.
+\textbf{Judge.} Faithfulness is judged by GPT-5.4, GPT-4.1, and
+Gemini 3.7-flash (Section~\ref{sec:experiments}).
+
+\subsection{Queries and Gold Evidence}
+\label{sec:queries}
+We build the DO-178C queries from the graph rather than by free-form
+prompting. We sample directed chains of one, two, and three to four
+requirement links over the five edge types and prompt GPT-5.4 to phrase
+one natural-language question that the chain answers. The nodes of the
+chain form the gold evidence, so the gold set grows with the stratum
+(on average 2.00, 3.00, and 4.68 IDs). This yields 296 queries (100,
+99, and 97 per stratum), of which 85\% cross module boundaries; 497 of
+the 655 chain edges are \textit{references} links. The gold sets are structural rather than human-annotated: a sampled
+chain is a supporting path by construction, but we do not verify that
+no other path answers the question. Citation recall is therefore exact
+and precision conservative, equally for all pipelines.
+
+\subsection{Metrics}
+\label{sec:metrics}
+We report citation precision, recall, and $F_1$ against the gold ID
+sets, following ALCE~\cite{alce2023}. Cited IDs are parsed from the
+answer text with a parser anchored to the corpus vocabulary, which
+matches exact IDs and prefers the longest match. Hallucinated IDs that
+reuse a real module prefix count against precision, and incidental
+tokens such as SHA-256 or DO-254 are ignored. We report separately the context precision (the gold fraction of the
+chunks handed to the synthesizer) and the retrieval recall, since
+conflating context and citations changes which architecture appears to
+win (Section~\ref{sec:c2}).
+
+Each faithfulness judgment is a binary verdict, returned as strict JSON,
+on whether the answer is supported by the retrieved context. For
+agreement we report Cohen's $\kappa$, Gwet's
+AC1~\cite{gwet2008,feinstein1990}, raw agreement, and an exact McNemar
+test. For each faithfulness cell we report a Wilson 95\% confidence
+interval and a Cochran--Armitage test for trend over hop depth. Three
+same-judge controls (test--retest, embedder swap, and re-judging after
+eleven weeks) use a paired subset of 300 tuples
+(Section~\ref{sec:c4}).
