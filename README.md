@@ -114,7 +114,7 @@ make stats router paper-tables
 `--no-local-rerank` is required: the BGE reranker weights are not in the repo.
 
 There is no test suite. Verification is that the comparison matrix runs and the
-per-config aggregates match the numbers in `results/` — see `HANDOFF.md`.
+per-config aggregates match the numbers in `results/`.
 
 ## Citing
 
